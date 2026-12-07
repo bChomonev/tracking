@@ -44,7 +44,8 @@ Return ONLY JSON:
  "sections": [{"heading": "short", "bullets": ["point, with the exact number(s) it uses"]}],
  "numbers_used": ["every number the column will quote, exactly as in the fact sheet"]}
 4-6 sections, 2-4 bullets each, at most about a dozen numbers in total, plus the player \
-numbers in a "Who stood out" section built from "standouts" (each with its yardstick). \
+numbers in a "Who stood out" section built from "standouts": each player judged on his \
+"job_for_his_position" numbers with their standing ("top 4%", "bottom 23%"). \
 Bullets state facts from the sheet or clearly-labelled opinion. Nothing from \
 "not_measured" as fact."""
 
@@ -429,7 +430,7 @@ def to_markdown(post: dict, images: dict[str, str]) -> str:
                 "",
             ]
     out += [
-        "Data: FotMob and Understat.",
+        "Data: FotMob.",
         "",
         "---",
         "*Drafted from data with an AI assistant and edited by me.*",
@@ -459,7 +460,7 @@ def to_html(post: dict, images: dict[str, str]) -> str:
                 f"<figure><img src='{images[k]}' alt='{cap}'>"
                 f"<figcaption>{cap}</figcaption></figure>"
             )
-    body.append("<p>Data: FotMob and Understat.</p>")
+    body.append("<p>Data: FotMob.</p>")
     body.append("<hr><p class='sub'>Drafted from data with an AI assistant and edited by me.</p>")
     return (
         "<!doctype html><meta charset='utf-8'><title>" + e(post["title"]) + "</title>"

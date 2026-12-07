@@ -167,6 +167,86 @@ def running_vs_role(p: dict, pool: list[dict]) -> list[dict]:
     return out
 
 
+# What each position is judged on in "Who stood out" (D-087): (key, words, per 90?). The
+# keys are per-player columns, plus two worked out here: duel_win_pct, distance_m (as km).
+ROLE_JOB = {
+    "CB": (
+        ("duels_won", "duels won per 90", True),
+        ("duel_win_pct", "share of his duels won (%)", False),
+        ("sprints", "sprints per 90", True),
+        ("recoveries", "ball recoveries per 90", True),
+    ),
+    "FB": (
+        ("sprints", "sprints per 90", True),
+        ("distance_m", "km covered per 90", True),
+        ("chances_created", "chances created per 90", True),
+    ),
+    "CM": (
+        ("distance_m", "km covered per 90", True),
+        ("line_breaking_passes", "line-breaking passes per 90", True),
+        ("recoveries", "ball recoveries per 90", True),
+    ),
+    "AM": (
+        ("chances_created", "chances created per 90", True),
+        ("line_breaking_passes", "line-breaking passes per 90", True),
+        ("distance_m", "km covered per 90", True),
+    ),
+    "W": (
+        ("sprints", "sprints per 90", True),
+        ("chances_created", "chances created per 90", True),
+        ("box_touches", "touches in the opponent's box per 90", True),
+    ),
+    "ST": (
+        ("npxg_shots", "expected goals from his shots per 90 (penalties aside)", True),
+        ("box_touches", "touches in the opponent's box per 90", True),
+        ("duels_won", "duels won per 90", True),
+        ("sprints", "sprints per 90", True),
+    ),
+}
+MIN_DUELS = 4  # a share of duels won needs at least this many duels
+
+
+def _job_value(p: dict, key: str, per90: bool) -> float | None:
+    if key == "duel_win_pct":
+        won, lost = p.get("duels_won"), p.get("duels_lost")
+        if won is None or lost is None or won + lost < MIN_DUELS:
+            return None
+        return 100 * won / (won + lost)
+    return _rate(p, key, per90)
+
+
+def job_vs_role(p: dict, pool: list[dict]) -> list[dict]:
+    """The player's numbers on what his position is for (ROLE_JOB), each placed among the
+    games by players in the same role (60+ minutes, this competition): "top 4%" = only 4%
+    of those games had as much or more, "bottom 23%" = only 23% had as little or less."""
+    out = []
+    for k, words, per90 in ROLE_JOB.get(p.get("role"), ()):
+        v = _job_value(p, k, per90)
+        peers = [
+            x
+            for q in pool
+            if q["role"] == p["role"] and q is not p
+            for x in [_job_value(q, k, per90)]
+            if x is not None
+        ]
+        if v is None or len(peers) < 20:
+            continue
+        # Ties count on both sides: 0 chances created is shared with many games, not rare.
+        top = 100 * sum(x >= v for x in peers) / len(peers)
+        bottom = 100 * sum(x <= v for x in peers) / len(peers)
+        side, pct = ("top", top) if top <= bottom else ("bottom", bottom)
+        pct = max(1, round(pct))
+        out.append(
+            {
+                "stat": words,
+                "value": _r(v, 1),
+                "standing": f"{side} {pct}%",
+                "games_compared": len(peers),
+            }
+        )
+    return out
+
+
 def standouts(players: list[dict], match_id: int, team: str, min_minutes: int = 45) -> list:
     """Each player's match numbers against every game this season (same competition, same
     role, 60+ minutes): how many of those games had more (or, for bad numbers, worse). The
@@ -215,6 +295,7 @@ def standouts(players: list[dict], match_id: int, team: str, min_minutes: int = 
                     bottom, key=lambda r: r["games_with_worse"]
                 )[:3],
                 "running_vs_his_role": running_vs_role(p, pool),
+                "job_for_his_position": job_vs_role(p, pool),
             }
         )
     return sorted(out, key=lambda r: -r["minutes"])
@@ -528,7 +609,10 @@ def match_facts(
                 "for the worst. Only numbers that 10% of games or fewer matched are listed. "
                 "running_vs_his_role is given for every player: per-90 running and how many "
                 "of the same role's games had more (pct_of_games_with_more: 10 = top tenth, "
-                "90 = bottom tenth). Running is "
+                "90 = bottom tenth). job_for_his_position is given for every player: the "
+                "numbers his position is judged on, each with its standing among the same "
+                "role's games ('top 4%' = only 4% of those games had as much or more, "
+                "'bottom 23%' = only 23% had as little or less). Running is "
                 + (
                     "UEFA's tracking, only ever compared with other Champions League games."
                     if ucl

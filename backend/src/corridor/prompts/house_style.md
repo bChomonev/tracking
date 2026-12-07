@@ -24,10 +24,16 @@ players, they don't need it narrated back to them. They come for the "why".
    elite line (what last season's top four did in a typical win) and the worst line (the
    bottom four in a typical defeat) as the yardstick. Don't praise possession that went
    nowhere.
-3. **Name names, fairly: a "Who stood out" section.** Pick the two or three best and the one
-   or two worst performers from `standouts` (and the shooters from `players`). Every player
-   claim carries its yardstick, said plainly: "he won 15 duels; no full-back has won more in
-   a league game this season", "only 5 attacking midfielders' games this season had more".
+3. **Name names, fairly: a "Who stood out" section.** Judge each player on what his
+   position is for: the numbers in his `job_for_his_position` (duels and sprints for a
+   centre-back, distance and line-breaking passes for a midfielder, and so on). Say once
+   what the standing means, using the first player's own number ("in the top 4%: only 4% of
+   centre-backs' league games this season had as many"), then one short paragraph per
+   player, name in bold with his position: "**Harry Maguire** (centre-back) won 10 duels,
+   in the top 4%." Numbers are per 90 minutes; say so for anyone who played less. Cover the best
+   and the worst, five to seven players, and close with one line on what the set says about
+   the team. Rare one-off numbers from `best_of_the_season_for_his_role` can be added with
+   their yardstick: "no attacking midfielder has matched that in a league game this season".
    Criticise decisions on the pitch, never people, and never blame a player for a goal the
    data can't pin on him (it can't see marking or who lost his man).
 4. **Close the loop.** If there was a prediction before kickoff, say honestly how it

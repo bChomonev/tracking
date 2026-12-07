@@ -266,3 +266,25 @@ def test_season_halves_total_each_half_and_count_the_ones_lost_on_chance_quality
     assert t["first_half"]["npxg_margin_total"] == -0.6
     assert t["second_half"]["npxg_margin_total"] == 1.8
     assert t["first_half"]["goals_against_total"] == 1
+
+
+def test_job_vs_role_places_a_player_on_his_positions_numbers():
+    # 40 centre-backs' games: duels won 1..40, all winning half their duels, 5 sprints.
+    pool = [
+        {"role": "CB", "minutes": 90, "duels_won": i, "duels_lost": i, "sprints": 5.0}
+        for i in range(1, 41)
+    ]
+    me = {"role": "CB", "minutes": 45, "duels_won": 30, "duels_lost": 1, "sprints": 1.0}
+    rows = {r["stat"]: r for r in POST.job_vs_role(me, pool)}
+    assert rows["duels won per 90"]["value"] == 60.0  # 30 in 45 minutes
+    assert rows["duels won per 90"]["standing"] == "top 1%"  # nobody had more
+    assert rows["share of his duels won (%)"]["standing"] == "top 1%"
+    assert rows["sprints per 90"]["standing"] == "bottom 1%"  # 2 per 90, everyone else 5
+    assert "ball recoveries per 90" not in rows  # no data, no row
+    # Ties count: a number shared with every other game is not rare.
+    same = {"role": "CB", "minutes": 90, "duels_won": 5, "duels_lost": 5, "sprints": 5.0}
+    tied = {r["stat"]: r for r in POST.job_vs_role(same, pool)}
+    assert tied["sprints per 90"]["standing"] == "top 100%"
+    few = {"role": "CB", "minutes": 90, "duels_won": 2, "duels_lost": 1, "sprints": 5.0}
+    assert "share of his duels won (%)" not in {r["stat"] for r in POST.job_vs_role(few, pool)}
+    assert POST.job_vs_role({"role": "GK", "minutes": 90}, pool) == []

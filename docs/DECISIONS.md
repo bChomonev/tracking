@@ -8,6 +8,26 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-087 — "Who stood out" judges each player on his position's job · 2026-11-30 · accepted
+For the Brentford column the user asked to compare players "by what matters to their
+position" and liked the hand-made result, so it goes into the pipeline. Each player in the
+fact sheet's `standouts` now carries `job_for_his_position` (`post.job_vs_role`, `ROLE_JOB`):
+
+- centre-back: duels won, share of duels won (4+ duels), sprints, ball recoveries
+- full-back: sprints, km covered, chances created (we have no crosses)
+- central midfielder: km covered, line-breaking passes, ball recoveries
+- attacking midfielder: chances created, line-breaking passes, km covered
+- winger: sprints, chances created, touches in the opponent's box
+- striker: expected goals from his shots (not shot count: United take many poor shots), box
+  touches, duels won, sprints
+
+Counts are per 90 minutes. Each number gets a standing among the same role's games (60+
+minutes, same competition): "top 4%" = only 4% had as much or more, "bottom 23%" = only 23%
+had as little or less. Ties count on both sides, so a common zero is not reported as rare.
+The stat choice is the user's and Claude's judgement of each role, not tested against
+results. House style and the planner prompt tell the writer to build the section from it;
+the rare-number lists (`best_of_the_season_for_his_role`) stay as an extra.
+
 ## D-086 — The scheduled publish session runs without a shell · 2026-11-28 · accepted
 Scheduled publishes stopped landing: the live page stayed on a hand-published version from
 23 to 26 November. The background Claude session reached for Bash to inspect the 14 MB page
