@@ -13,7 +13,6 @@ import unicodedata
 from collections import defaultdict
 
 from corridor.ingest import fotmob
-from corridor.ingest.http import fetch_json
 from corridor.leagues import League
 
 # FotMob competition ids and the first season each list is good for.
@@ -26,10 +25,7 @@ EUROPE_KIND = "europe"
 
 def _fixtures(season: int, comp: int, current: int) -> list[dict]:
     label = f"{season}/{season + 1}"
-    if season >= current:
-        return fotmob.league_matches(label, comp)
-    d = fetch_json("fotmob", f"{fotmob.BASE}/leagues?id={comp}&season={label}")
-    return d["fixtures"]["allMatches"]
+    return fotmob.league_matches(label, comp, refresh=season >= current)
 
 
 def _plain(name: str) -> str:

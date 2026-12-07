@@ -15,8 +15,7 @@ from datetime import UTC, datetime
 from corridor import matchup
 from corridor import preview as V
 from corridor.ingest import fotmob
-from corridor.ingest.fotmob import BASE, role_from_position_id
-from corridor.ingest.http import fetch_json
+from corridor.ingest.fotmob import role_from_position_id
 from corridor.leagues import LEAGUES, League, processed_dir, site_dir
 
 SHOOTERS_SHOWN = 6
@@ -146,7 +145,7 @@ def main() -> None:
         if not fm:
             continue
         # `predictions` fetched this page moments ago; reuse it (one request per fixture).
-        d = fetch_json("fotmob_upcoming", f"{BASE}/matchDetails?matchId={fm['id']}")
+        d = fotmob.match_details(fm["id"], upcoming=True)
         lineup = d["content"].get("lineup") or {}
         # "standard" = the confirmed XI; "predicted" = FotMob's predicted XI (from its data
         # partner); "lastStarting11" = each side's previous XI; "unavailable" = none yet.

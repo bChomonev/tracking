@@ -4,13 +4,16 @@ FotMob's xG model and physical provider differ from other sources; never mix its
 with Understat's or UEFA's inside one comparison (see docs/DATA_SOURCES.md).
 """
 
+import json
 import math
 import re
 from typing import Any
 
 from corridor.ingest.http import fetch_json
 
-BASE = "https://www.fotmob.com/api/data"
+BASE = "https://www.fotmob.com/api/data"  # names the cached copies; no longer requested (D-088)
+SITE = "https://www.fotmob.com"
+_NEXT_DATA = re.compile(rb'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 PREMIER_LEAGUE = 47
 CHAMPIONS_LEAGUE = 42
 MAN_UTD = 10260
@@ -125,14 +128,44 @@ def _num(v: Any) -> float | None:
     return float(m.group(1)) if m else None
 
 
-def league_matches(season: str, league_id: int = PREMIER_LEAGUE) -> list[dict]:
-    """All fixtures for a season ('2026/2027'). Refreshed each call (results change)."""
-    d = fetch_json("fotmob", f"{BASE}/leagues?id={league_id}&season={season}", refresh=True)
+def league_matches(
+    season: str, league_id: int = PREMIER_LEAGUE, *, refresh: bool = True
+) -> list[dict]:
+    """All fixtures for a season ('2026/2027'). Refreshed each call (results change) unless
+    ``refresh`` is off (a finished season)."""
+    d = fetch_json(
+        "fotmob",
+        f"{BASE}/leagues?id={league_id}&season={season}",
+        refresh=refresh,
+        fetch_url=f"{SITE}/leagues/{league_id}?season={season}",
+        parse=page_props,
+    )
     return d["fixtures"]["allMatches"]
 
 
-def match_details(match_id: str | int) -> dict:
-    return fetch_json("fotmob", f"{BASE}/matchDetails?matchId={match_id}")
+def match_details(match_id: str | int, *, upcoming: bool = False, refresh: bool = False) -> dict:
+    """A match's page data. ``upcoming``: a fixture not yet played (team news, line-ups),
+    kept apart from the finished-match copies and refetched on ``refresh``."""
+    return fetch_json(
+        "fotmob_upcoming" if upcoming else "fotmob",
+        f"{BASE}/matchDetails?matchId={match_id}",
+        refresh=refresh,
+        fetch_url=f"{SITE}/match/{match_id}",
+        parse=page_props,
+    )
+
+
+def page_props(body: bytes) -> dict:
+    """The data FotMob embeds in its public league and match pages: the same payload its
+    data feed served until that feed began to demand a signed header (D-088). The page's
+    translation tables (``appFallback``, most of its size) are dropped."""
+    m = _NEXT_DATA.search(body)
+    if not m:
+        raise ValueError("FotMob page holds no embedded data")
+    props = json.loads(m.group(1))["props"]["pageProps"]
+    if "content" not in props and "fixtures" not in props:
+        raise ValueError("FotMob page data is neither a match nor a league")
+    return {k: v for k, v in props.items() if k != "appFallback"}
 
 
 _SHOT_ZERO = {

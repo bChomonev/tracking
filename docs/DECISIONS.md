@@ -8,6 +8,35 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-088 — FotMob is read from its public pages, not its data feed · 2026-12-03 · accepted
+On 1 December FotMob's data feed (`/api/data/leagues`, `/api/data/matchDetails`) began to
+answer 401 with `x-mas-rejected: missing`: it now demands a signed header that only
+FotMob's own web app produces. Four scheduled runs failed and Newcastle 2-1 United
+(2 December) never reached the site. Options weighed with the user: forge the header
+(rejected: it defeats a lock FotMob added on purpose), a paid provider (new xG scale, the
+history and backtest restart), Understat (still down, retired in D-079), or read the pages.
+
+**Chosen:** the public league page (`/leagues/<id>?season=…`) and match page
+(`/match/<id>`) embed the same payload in their `__NEXT_DATA__` block, served to every
+visitor. `fotmob.page_props` extracts it (dropping the translation tables);
+`http.fetch_json` gained `fetch_url` + `parse` so the copy is still cached under the old
+feed URL: every file in `data/raw/fotmob/` stays valid and nothing is re-downloaded.
+Checked on Brentford (28 November): top-level keys equal, stats and shot map identical to
+the cached feed copy. Request rate unchanged (one per 1.5 s, each match fetched once).
+Every FotMob read now goes through `fotmob.league_matches` / `fotmob.match_details`
+(`upcoming=True` for team news on unplayed fixtures); `calendar`, `predictions` and
+`previews` used to build feed URLs themselves and kept failing on the first try.
+
+**Retry (2026-12-07):** both runs on 6 December died on one read timeout part-way through
+a league, so Coventry 3-1 never reached the site. `http.fetch_json` now tries twice more
+(`RETRIES`, 5 s then 10 s apart) after a timeout, a dropped connection or a 5xx; a 4xx is
+never retried. Why the first of those runs took 51 minutes on the Premier League step is
+not established (FotMob answered in under 2 s the next morning).
+
+**Risk:** this rests on how FotMob builds its pages; a redesign breaks it. A page without
+the block counts as unreachable, so the cached copy is served and never overwritten. Pages
+are ~1.2 MB against ~150 KB for the feed, so a full re-download of history would be slow.
+
 ## D-087 — "Who stood out" judges each player on his position's job · 2026-11-30 · accepted
 For the Brentford column the user asked to compare players "by what matters to their
 position" and liked the hand-made result, so it goes into the pipeline. Each player in the

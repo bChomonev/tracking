@@ -19,8 +19,6 @@ from corridor import absences as AB
 from corridor import mistakes as M
 from corridor import predict as P
 from corridor.ingest import fotmob
-from corridor.ingest.fotmob import BASE
-from corridor.ingest.http import fetch_json
 from corridor.leagues import LEAGUES, processed_dir, site_dir
 
 # Re-tuned on FotMob's 2021-22 and 2022-23 only (D-081; before that D-023's Understat tuning
@@ -374,8 +372,7 @@ def main() -> None:
         if not fm:
             continue
         try:
-            url = f"{BASE}/matchDetails?matchId={fm['id']}"
-            details = fetch_json("fotmob_upcoming", url, refresh=True)
+            details = fotmob.match_details(fm["id"], upcoming=True, refresh=True)
         except Exception:  # noqa: BLE001 — no team news → keep the base prediction
             continue
         un = AB.unavailable(details)
