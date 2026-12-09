@@ -8,6 +8,29 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-089 — The lines chart shows exactly the metrics its caption counts; distance gap is in every post's chart, Champions League included · 2026-12-09 · accepted
+After United 1-1 RB Leipzig the post's first chart drew 9 rows while its caption and the
+fact sheet counted 7 deciding metrics (3 elite, 1 worst; the chart showed 4 and 2). Two
+definitions were in use: the counts took the profile's decisive tier, which leaves out the
+game-state metrics (`proof.STATE`, D-021), while each row's `decides_matches` flag took the
+metric's own impact tier, which includes "when level" npxG for and against. League posts had
+the same mismatch whenever a match had 20+ minutes level. `decides_matches` in the post fact
+sheet now means "in the counted set", so chart, caption and text agree. The when-level
+numbers stay in the sheet (`game_state` and their metric rows), just not in the chart.
+
+**Distance gap in the Champions League.** League posts have always had the distance gap in the chart; Champions League posts left it out. Running there is UEFA's tracking and is not placed
+against the league (FotMob) lines. The user asked for distance in the Leipzig chart. The gap
+to the opponent is the one running number that carries over: both sides of a match are
+measured by the same system, so a difference in how the two systems measure mostly cancels.
+`distance_gap_km` keeps its league lines and its decisive tier in `ucl_view`; total distance,
+sprints and the rest still carry none. Champions League posts now count 8 deciding metrics,
+the same 8 as league posts.
+
+**Plan token limit.** The same morning the scheduled draft failed: the plan call was cut off
+at `max_tokens=8000` twice in a row (first try, then the one retry). The limit covers the
+model's reasoning as well as its answer, and the fact sheet has grown to 51 KB. The plan call
+now gets 16000 (`PLAN_TOKENS`); the other calls are unchanged.
+
 ## D-088 — FotMob is read from its public pages, not its data feed · 2026-12-03 · accepted
 On 1 December FotMob's data feed (`/api/data/leagues`, `/api/data/matchDetails`) began to
 answer 401 with `x-mas-rejected: missing`: it now demands a signed header that only

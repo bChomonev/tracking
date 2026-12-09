@@ -32,6 +32,9 @@ from corridor.leagues import LEAGUES, processed_dir, site_dir
 
 STYLE = (Path(__file__).resolve().parents[1] / "prompts" / "house_style.md").read_text()
 TIMEOUT_S = 170  # the LLM gateway cuts requests at 180 s
+# The limit covers the model's reasoning as well as its answer. The plan reads the whole
+# fact sheet, and at 8000 it was cut off twice in a row on a 51 KB sheet (D-089).
+PLAN_TOKENS = 16000
 
 PLAN = """\
 You plan a post-match column. Read the HOUSE STYLE and the FACT SHEET (JSON, your only \
@@ -354,7 +357,7 @@ def write(facts: dict, team: str) -> tuple[dict, dict, dict]:
     style = "HOUSE STYLE:\n" + STYLE
     # 1. Plan: the only call that reads the whole fact sheet.
     plan = _checked(
-        client, model, PLAN, style + "\n\n" + sheet, facts, "medium", "plan", meta, 8000
+        client, model, PLAN, style + "\n\n" + sheet, facts, "medium", "plan", meta, PLAN_TOKENS
     )
     # 2. Draft: plan + style only (small and fast).
     user = style + "\n\nPLAN:\n" + json.dumps(plan, ensure_ascii=False)

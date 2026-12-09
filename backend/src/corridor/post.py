@@ -60,9 +60,10 @@ def events(details: dict, home: bool) -> list[dict]:
 
 # Running numbers in the Champions League come from UEFA's tracking, which measures
 # differently from FotMob's league data: never placed against the (FotMob) league lines.
+# The one exception is the distance gap to the opponent (D-089): both sides of a match are
+# measured the same way, so the difference between them carries over.
 RUNNING = {
     "distance_km",
-    "distance_gap_km",
     "sprints",
     "sprints_gap",
     "distance_oop_adj_km",
@@ -97,7 +98,7 @@ STANDOUT_STATS = (
 def ucl_view(prof: dict) -> dict:
     """The team's Champions League matches shaped like a league profile: each FotMob metric
     carries the league's elite and worst lines and tiers (same provider, same definitions);
-    running metrics (UEFA) carry none."""
+    running metrics (UEFA) carry none, except the distance gap to the opponent (D-089)."""
     league = {m["key"]: m for m in prof["metrics"]}
     metrics = []
     for m in prof["ucl"]["metrics"]:
@@ -471,7 +472,9 @@ def match_facts(
             "season_rank": f"{m['rank']} of {m['of']} teams in this competition"
             if m.get("rank")
             else None,
-            "decides_matches": m.get("impact", {}).get("tier") == "decisive",
+            # The same set the counts below use, so the chart, its caption and the text
+            # agree (D-089): game-state metrics are flagged decisive but not counted.
+            "decides_matches": m["key"] in decisive,
         }
 
     metrics = [metric_row(m) for m in prof["metrics"] if m.get("impact")]
@@ -564,8 +567,9 @@ def match_facts(
                 + (
                     " This is a Champions League match measured against the "
                     f"{league['competition']} lines (same data provider, same definitions). "
-                    "Running is measured by UEFA in"
-                    " the Champions League, so it is not placed against the lines."
+                    "Running is measured by UEFA in the Champions League, so it is not placed "
+                    "against the lines. The one exception is the distance gap to the "
+                    "opponent: both sides are measured the same way."
                     if ucl
                     else ""
                 )

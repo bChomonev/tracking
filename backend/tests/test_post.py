@@ -64,6 +64,8 @@ def test_standouts_count_ties_so_common_numbers_are_not_notable():
 
 
 def test_ucl_view_keeps_league_lines_but_not_for_uefa_running():
+    """The distance gap to the opponent is the exception (D-089): both sides of a match are
+    measured the same way, so it keeps its league lines."""
     from corridor.post import ucl_view
 
     line = {"value": 1.0}
@@ -76,12 +78,23 @@ def test_ucl_view_keeps_league_lines_but_not_for_uefa_running():
                 "worst_line": line,
                 "impact": {"tier": "decisive"},
             },
+            {
+                "key": "distance_km",
+                "best_line": line,
+                "worst_line": line,
+                "impact": {"tier": "helps"},
+            },
         ],
-        "ucl": {"matches": [], "metrics": [{"key": "npxg"}, {"key": "distance_gap_km"}]},
+        "ucl": {
+            "matches": [],
+            "metrics": [{"key": "npxg"}, {"key": "distance_gap_km"}, {"key": "distance_km"}],
+        },
     }
     by = {m["key"]: m for m in ucl_view(prof)["metrics"]}
     assert by["npxg"]["best_line"] == line and by["npxg"]["impact"]["tier"] == "decisive"
-    assert by["distance_gap_km"]["best_line"] is None and by["distance_gap_km"]["impact"] is None
+    assert by["distance_gap_km"]["best_line"] == line
+    assert by["distance_gap_km"]["impact"]["tier"] == "decisive"
+    assert by["distance_km"]["best_line"] is None and by["distance_km"]["impact"] is None
 
 
 def test_note_numbers_and_chart_values_must_come_from_the_fact_sheet(tmp_path):
