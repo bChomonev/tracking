@@ -120,6 +120,10 @@ def convert(md: str, images: dict) -> dict:
                     ],
                 }
             )
+        elif ln.startswith("- "):
+            # a list item becomes its own paragraph (the converter has no list nodes);
+            # it doesn't count towards the subscribe box, which never lands inside a list
+            content.append({"type": "paragraph", "content": inline(ln[2:])})
         else:
             content.append({"type": "paragraph", "content": inline(ln)})
             paras += 1
