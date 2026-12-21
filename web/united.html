@@ -1,4 +1,5 @@
 <title>Football Explained</title>
+<meta name="claude:search" content="A football data site that checks each team's matches against what top-four sides do in a typical win and bottom-four sides do in a typical defeat. Browse Premier League, La Liga, Serie A and Bundesliga teams, match pages, player numbers, predictions and picks. A stats dashboard and match report in one.">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -614,7 +615,7 @@ tbody tr:hover td, tbody tr:focus-within td { box-shadow: inset 0 0 0 100vmax co
       <p class="eyebrow" id="pk-eyebrow">Every league, next round</p>
       <h1 id="pk-h">The round <span>at a glance</span></h1>
       <p class="ov-lede" id="pk-lede">The calls the models are surest of, across all four leagues, each next to its own track record: how often that kind of call came in on past seasons the model never saw, and how it is going this season. Lower tiers are still calls; below 70% they are not.</p>
-      <p class="how-toc"><a href="#picks" data-jump="pk-dc">Favourite to win or draw</a> · <a href="#picks" data-jump="pk-goals">Goals</a> · <a href="#picks" data-jump="pk-shooters">Shooters</a> · <a href="#picks" data-jump="pk-cards">Cards</a> · <a href="#predictions">How good are the predictions? →</a></p>
+      <p class="how-toc"><a href="#picks" data-jump="pk-dc">Favourite to win or draw</a> · <a href="#picks" data-jump="pk-goals">Goals</a> · <a href="#picks" data-jump="pk-cs">Clean sheets</a> · <a href="#picks" data-jump="pk-shooters">Shooters</a> · <a href="#picks" data-jump="pk-scorers">Scorers</a> · <a href="#picks" data-jump="pk-cards">Cards</a> · <a href="#predictions">How good are the predictions? →</a></p>
     </section>
     <section aria-labelledby="pk-dc-title" id="pk-dc">
       <div class="section-head"><h2 id="pk-dc-title">Favourite to win or draw</h2><p id="pk-dc-sub"></p></div>
@@ -625,9 +626,18 @@ tbody tr:hover td, tbody tr:focus-within td { box-shadow: inset 0 0 0 100vmax co
       <div class="table-wrap"><table id="pk-goals-table"></table></div>
       <p class="bl-foot" id="pk-goals-foot"></p>
     </section>
+    <section aria-labelledby="pk-cs-title" id="pk-cs">
+      <div class="section-head"><h2 id="pk-cs-title">Likeliest clean sheets</h2><p id="pk-cs-sub"></p></div>
+      <div class="table-wrap"><table id="pk-cs-table"></table></div>
+      <p class="bl-foot" id="pk-cs-foot"></p>
+    </section>
     <section aria-labelledby="pk-shooters-title" id="pk-shooters">
       <div class="section-head"><h2 id="pk-shooters-title">Most likely to shoot</h2><p id="pk-shooters-sub"></p></div>
       <div class="table-wrap"><table id="pk-shooters-table"></table></div>
+    </section>
+    <section aria-labelledby="pk-scorers-title" id="pk-scorers">
+      <div class="section-head"><h2 id="pk-scorers-title">Most likely to score</h2><p id="pk-scorers-sub"></p></div>
+      <div class="table-wrap"><table id="pk-scorers-table"></table></div>
     </section>
     <section aria-labelledby="pk-cards-title" id="pk-cards">
       <div class="section-head"><h2 id="pk-cards-title">Cards</h2><p id="pk-cards-sub"></p></div>
@@ -748,14 +758,22 @@ tbody tr:hover td, tbody tr:focus-within td { box-shadow: inset 0 0 0 100vmax co
 <script type="application/json" id="profile-data">/*__PROFILE__*/null</script>
 <script type="application/json" id="analysis-data">/*__ANALYSIS__*/null</script>
 <script>
-(() => {
-  const SITE = JSON.parse(document.getElementById("profile-data").textContent.replace("/*__PROFILE__*/", ""));
+(async () => {
+  // The data is gzip-compressed JSON in base64 (D-091); plain JSON is still read as-is.
+  const readData = async (id, marker) => {
+    const text = document.getElementById(id).textContent.replace(marker, "").trim();
+    if (/^(null|[{\[])/.test(text)) return JSON.parse(text);
+    const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(stream).text());
+  };
+  const SITE = await readData("profile-data", "/*__PROFILE__*/");
   if (!SITE) return;
   // Current league (D-029): every view reads L; useLeague() switches it.
   let L = null, LK = null, LN = "", LS = "";
   let bySlug = {}, PRD = null, PV = null, ME = null, T = [];
   const FOCUS_LK = Object.keys(SITE.leagues).find((k) => SITE.leagues[k].focus_team) || "pl";
-  const A = JSON.parse(document.getElementById("analysis-data").textContent.replace("/*__ANALYSIS__*/", ""));
+  const A = await readData("analysis-data", "/*__ANALYSIS__*/");
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const fmt = (v, d) => (v == null ? "—" : (d === 0 ? Math.round(v).toString() : v.toFixed(d)));
@@ -1944,13 +1962,28 @@ ${detailOf(m)}      </details>`;
       t.picks.map((x) => `<tr>${fixCell(x)}<td class="cell"><b>${esc(short(x.favourite))}</b> <span class="pos">${x.call}</span></td><td class="cell">${pc(x.p)}</td><td class="cell">${x.chances.map((c) => pc(c)).join(" / ")}</td><td class="l pk-why"><small>${x.why ? esc(x.why) : "—"}</small></td></tr>`).join("") + "</tbody></table></div>" : ""}</article>`).join("");
     // Goals
     const G = K.goals;
-    $("pk-goals-sub").textContent = `Over or under 2.5 goals, only where the scoreline model is at ${pc(G.min)} or more. ${G.picks.length ? `${G.picks.length} this round.` : "None this round."}`;
-    $("pk-goals-table").innerHTML = G.picks.length ? `<thead><tr><th class="l">Match</th><th>Call</th><th>Chance</th><th>Expected goals</th></tr></thead><tbody>` + G.picks.map((x) => `<tr>${fixCell(x)}<td class="cell"><b>${esc(x.call)}</b></td><td class="cell">${pc(x.p)}</td><td class="cell">${x.expected_goals}</td></tr>`).join("") + "</tbody>" : "";
-    $("pk-goals-foot").innerHTML = `Over: ${rec(G.backtest.over, G.season.over, "over calls")} Under: ${rec(G.backtest.under, G.season.under, "under calls")} The scoreline model is honest at this level and a little behind the bookmakers; both teams to score is left off until its record is kept the same way.`;
+    const bandCell = (b) => `<td class="cell">${b && b.n ? `${pc(b.happened)} <small>of ${b.n.toLocaleString()}</small>` : "—"}</td>`;
+    const noBtts = Object.keys(K.leagues).filter((k) => !(G.btts_leagues || []).includes(k));
+    $("pk-goals-sub").textContent = `Over or under 2.5 goals, and both teams to score, only where the scoreline model is at ${pc(G.min)} or more. ${G.picks.length ? `${G.picks.length} this round.` : "None this round."} The past record is how often calls at that chance came in.`;
+    $("pk-goals-table").innerHTML = G.picks.length ? `<thead><tr><th class="l">Match</th><th>Call</th><th>Chance</th><th>Past record</th><th>Expected goals</th></tr></thead><tbody>` + G.picks.map((x) => `<tr>${fixCell(x)}<td class="cell"><b>${esc(x.call)}</b></td><td class="cell">${pc(x.p)}</td>${bandCell(x.band)}<td class="cell">${x.expected_goals ?? "—"}</td></tr>`).join("") + "</tbody>" : "";
+    $("pk-goals-foot").innerHTML = `Over: ${rec(G.backtest.over, G.season.over, "over calls")} Under: ${rec(G.backtest.under, G.season.under, "under calls")} Both teams score: ${rec(G.backtest.btts, G.season.btts, "calls")} The scoreline model is honest at this level and a little behind the bookmakers. Both teams to score is only called "yes": when the model gives it a low chance, both teams still score far more often than it says.${noBtts.length ? ` It isn't called in ${noBtts.map(lgName).join(" or ")}, where it does no better than the league's usual rate.` : ""} Over/under 1.5 and 3.5 goals are left off: at 70% they would only call what happens most weeks anyway.`;
+    // Clean sheets
+    const CS = K.clean_sheets;
+    if (CS) {
+      $("pk-cs-sub").textContent = `The sides the scoreline model gives ${pc(CS.min)} or more to keep a clean sheet${CS.rate ? `; a side keeps one ${pc(CS.rate)} of the time` : ""}. Ranked, not called: even the likeliest fail about half the time.`;
+      $("pk-cs-table").innerHTML = CS.top.length ? `<thead><tr><th class="l">Side</th><th class="l">Match</th><th>Clean sheet</th><th>Past record</th><th>Expected against</th></tr></thead><tbody>` + CS.top.map((x) => `<tr><td class="l"><b>${esc(short(x.team))}</b></td>${fixCell(x)}<td class="cell">${pc(x.p)}</td>${bandCell(x.band)}<td class="cell">${x.exp_against ?? "—"}</td></tr>`).join("") + "</tbody>" : "";
+      $("pk-cs-foot").innerHTML = `${rec(CS.backtest, CS.season, "sides at this level")} The model runs a little high at the top, which the past record column shows as it is.`;
+    }
     // Shooters
     const S = K.shooters;
     $("pk-shooters-sub").textContent = `The starters likeliest to have two or more shots this round, from ${S.n_starters.toLocaleString()} expected starters across the leagues, "if he starts". The last column is how often players given that chance on past seasons actually did.`;
     $("pk-shooters-table").innerHTML = S.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>2+ shots</th><th>Expected shots</th><th>Scores</th><th>Past record</th></tr></thead><tbody>` + S.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(when(x.kickoff.replace(" ", "T"), true))}</small></td><td class="cell">${pc(x.p_shot2)}</td><td class="cell">${x.exp_shots}</td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.band && x.band.n ? `${pc(x.band.happened)} <small>of ${x.band.n}</small>` : "—"}</td></tr>`).join("") + "</tbody>" : "";
+    // Scorers
+    const SC = K.scorers;
+    if (SC) {
+      $("pk-scorers-sub").textContent = `The starters likeliest to score a goal that isn't a penalty, "if he starts". The last column is how often players given that chance on past matches scored.`;
+      $("pk-scorers-table").innerHTML = SC.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>Scores</th><th>Expected shots</th><th>Past record</th></tr></thead><tbody>` + SC.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(when(x.kickoff.replace(" ", "T"), true))}</small></td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.exp_shots}</td>${bandCell(x.band)}</tr>`).join("") + "</tbody>" : "";
+    }
     // Cards
     const C = K.cards;
     $("pk-cards-sub").textContent = `The side likelier to draw more yellows, only where the cards model is at ${pc(C.min)} or more. ${C.picks.length ? `${C.picks.length} this round.` : "None this round: no match is that lopsided."}`;

@@ -8,6 +8,45 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-091 — The site's data is embedded compressed (gzip + base64) and unpacked in the browser · 2026-12-21 · accepted
+After Arsenal 3-2 United the built page was 17.0 MB, past the 16 MiB artifact limit, so the
+update's publish failed. Almost all of it is per-team match data (52 metrics × every match ×
+every team, ~4 MB a league), which grows each round: plain JSON would reach ~35–40 MB by May.
+The user asked that nothing be dropped from the page and nothing deleted (all data stays in
+`data/` and the database; the page is only built from it). `build_site.embed` now writes the
+JSON gzip-compressed (level 9, mtime 0) in base64, and `web/united.html` unpacks it with
+`DecompressionStream` before rendering (its script is now async; plain JSON is still read,
+for older builds). The page went from 17.0 MB to 3.7 MB with identical data; unpacking takes
+~0.2 s. `build_site` now fails loudly if the page is over the limit, so an update can't hand
+an oversized page to the publish step again.
+
+## D-090 — Picks adds both teams to score, likeliest scorers and clean sheets; goal lines 1.5 / 3.5 tested and left off · 2026-12-17 · accepted
+The user asked for more prediction types on Picks and chose both teams to score, anytime
+scorer, and clean sheets plus the other goal lines (they were unsure about corners, which
+stay on match pages only). `predict.evaluate_goals` now keeps, for every goals market
+(over 1.5 / 2.5 / 3.5, both teams to score, a side's clean sheet), a calibration table, its
+Brier score against the training base rate, and that rate (`backtest_goals.markets`); the
+prediction log freezes all of them (`picks.GOAL_LOG_KEYS`) for the season records. Held-out
+2023–25, by league (PL / La Liga / Serie A / Bundesliga):
+- **Both teams to score** beats the base rate in three leagues, not La Liga (Brier 0.2513
+  vs 0.2493), so it isn't called there. Low chances run far too low (said 27%, happened
+  55–57% in La Liga and Serie A), so only **"yes" at 70%+** is called: pooled 76% of 38,
+  said 73%; nearly all Bundesliga.
+- **Clean sheets** beat the base rate everywhere (0.171 vs 0.182 in the PL), but the top
+  runs high (at 40%+: said 49%, happened 43% of 1,562). A side keeps one ~25% of the time,
+  so it is **ranked, not called**: sides at 40%+, top ten, each next to its band's record.
+- **Scorers**: the twelve starters with the highest non-penalty goal chance, each with the
+  held-out record of its band (0.4 band: said 44%, scored 44% of 240; 0.3: said 34%, 30% of
+  1,224). Rows at 50%+ have no past band yet and show "—".
+- **Over/under 1.5 and 3.5**: beat the base rate, but 70%+ calls would only be over 1.5 and
+  under 3.5, which happen in most matches anyway (over 1.5 in 74–83%); over 3.5 / under 1.5
+  never reach 70%. Not listed.
+Every goals row now carries its own band record (the "Past record" column), under-2.5 calls
+read from the over table flipped. The built page had reached the 16 MiB artifact limit
+(3 KB spare), so `build_site` embeds floats at 4 places, not 5 (the page shows at most 4),
+which freed ~260 KB, and drops the per-market backtest and frozen goal chances from the
+embedded leagues once Picks has summarised them.
+
 ## D-089 — The lines chart shows exactly the metrics its caption counts; distance gap is in every post's chart, Champions League included · 2026-12-09 · accepted
 After United 1-1 RB Leipzig the post's first chart drew 9 rows while its caption and the
 fact sheet counted 7 deciding metrics (3 elite, 1 worst; the chart showed 4 and 2). Two

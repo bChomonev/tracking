@@ -20,6 +20,7 @@ from corridor import mistakes as M
 from corridor import predict as P
 from corridor.ingest import fotmob
 from corridor.leagues import LEAGUES, processed_dir, site_dir
+from corridor.picks import GOAL_LOG_KEYS
 
 # Re-tuned on FotMob's 2021-22 and 2022-23 only (D-081; before that D-023's Understat tuning
 # gave 24 / 0.05), then frozen. Re-tune only deliberately, never to chase the held-out seasons.
@@ -463,7 +464,8 @@ def main() -> None:
             log[f["id"]] = {k: f[k] for k in ("kickoff", "home", "away", "p", "p_base")} | {
                 "p_with_news": (f.get("absence") or {}).get("p_with"),
                 "p_noform": f.get("p_noform"),
-                "over_2_5": (f.get("goals") or {}).get("over_2_5"),  # for the Picks record
+                # for the Picks record (D-073; the other goal markets from D-090)
+                **{k: (f.get("goals") or {}).get(k) for k in GOAL_LOG_KEYS},
                 "made_at": made_at,
             }
     by_id = {m["id"]: m for m in current}

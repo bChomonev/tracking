@@ -627,10 +627,14 @@ def evaluate_goals(
     published: "dict[str, Sequence[float]] | None" = None,
 ) -> dict:
     """Walk-forward test of the goals model: 1X2 RPS, over 2.5 and both-teams-to-score
-    (Brier, vs base rate and, for over 2.5, the bookmakers), exact-score log loss.
+    (Brier, vs base rate and, for over 2.5, the bookmakers), exact-score log loss, and for
+    every goals market the Picks tab can call (D-090) a calibration table, its Brier score
+    against the training base rate, and that base rate.
     ``published``: match id → the win/draw/loss chances as published (walk-forward), to
     align the scorelines with, as the live page does."""
     rows: dict[str, list] = defaultdict(list)
+    calib: dict[str, list] = defaultdict(list)
+    brier: dict[str, list] = defaultdict(list)
     for s in seasons:
         train = [m for m in scored if first_train <= m["season"] < s and m["played"]]
         test = [m for m in scored if m["season"] == s and m["played"]]
@@ -648,6 +652,7 @@ def evaluate_goals(
             pm = [None] * len(test)
         base_over = np.mean([m["hg"] + m["ag"] > 2.5 for m in train])
         base_btts = np.mean([m["hg"] > 0 and m["ag"] > 0 for m in train])
+        train_rates = _goal_rates(train)
         for m, x, y, pp in zip(test, lh, la, pm, strict=True):
             mx = g.matrix(x, y) if pp is None else reconcile(g.matrix(x, y), pp)
             mk = markets(mx)
@@ -661,17 +666,72 @@ def evaluate_goals(
             i, j = min(m["hg"], MAX_GOALS), min(m["ag"], MAX_GOALS)
             rows["score_ll"].append(-np.log(max(mx[i, j], 1e-12)))
             rows["calib_over"].append((mk["over_2_5"], over))
+            for k, p_k, hit, base in _goal_calls(mk, m["hg"], m["ag"], train_rates):
+                calib[k].append((p_k, hit))
+                brier[k].append(((p_k - hit) ** 2, (base - hit) ** 2))
             ou = m.get("odds", {}).get("ou25")
             if ou:
                 rows["over_book"].append((ou[0] - over) ** 2)
                 rows["over_model_on_book"].append((mk["over_2_5"] - over) ** 2)
-    out = {k: float(np.mean(v)) for k, v in rows.items() if k != "calib_over" and v}
+    out: dict[str, Any] = {k: float(np.mean(v)) for k, v in rows.items() if k != "calib_over" and v}
     out["n"] = len(rows["rps"])
     out["n_book"] = len(rows["over_book"])
+    out["calibration_over"] = _calibration(rows["calib_over"])
+    out["markets"] = {
+        k: {
+            "n": len(brier[k]),
+            "brier": float(np.mean([a for a, _ in brier[k]])),
+            "brier_base": float(np.mean([b for _, b in brier[k]])),
+            "rate": float(np.mean([h for _, h in calib[k]])),
+            "calibration": _calibration(calib[k]),
+        }
+        for k in GOAL_MARKETS
+        if brier[k]
+    }
+    return out
+
+
+# The goals markets the Picks tab can call (D-090): key -> (chance key, did it happen).
+# A clean sheet is pooled over both sides: "this side kept a clean sheet".
+GOAL_MARKETS = ("over_1_5", "over_2_5", "over_3_5", "btts", "clean_sheet")
+
+
+def _goal_hits(hg: int, ag: int) -> dict[str, bool]:
+    return {
+        "over_1_5": hg + ag > 1.5,
+        "over_2_5": hg + ag > 2.5,
+        "over_3_5": hg + ag > 3.5,
+        "btts": hg > 0 and ag > 0,
+        "clean_sheet_home": ag == 0,
+        "clean_sheet_away": hg == 0,
+    }
+
+
+def _goal_rates(played: list[dict]) -> dict[str, float]:
+    """How often each market happened in these matches (the naive guess)."""
+    hits = [_goal_hits(m["hg"], m["ag"]) for m in played]
+    rates = {k: float(np.mean([h[k] for h in hits])) for k in hits[0]}
+    rates["clean_sheet"] = (rates.pop("clean_sheet_home") + rates.pop("clean_sheet_away")) / 2
+    return rates
+
+
+def _goal_calls(mk: dict, hg: int, ag: int, rates: dict[str, float]):
+    """(market, chance, happened, base rate) for one match; clean sheets once per side."""
+    hits = _goal_hits(hg, ag)
+    for k in GOAL_MARKETS:
+        if k == "clean_sheet":
+            for side in ("home", "away"):
+                yield k, mk[f"clean_sheet_{side}"], hits[f"clean_sheet_{side}"], rates[k]
+        else:
+            yield k, mk[k], hits[k], rates[k]
+
+
+def _calibration(pairs: list[tuple[float, bool]], min_n: int = 20) -> list[dict]:
+    """Tenth-wide bins of (chance, happened): n, mean chance, how often it happened."""
     bins = defaultdict(list)
-    for p, o in rows["calib_over"]:
+    for p, o in pairs:
         bins[min(int(p * 10), 9)].append((p, o))
-    out["calibration_over"] = [
+    return [
         {
             "from": b / 10,
             "n": len(v),
@@ -679,9 +739,8 @@ def evaluate_goals(
             "observed": float(np.mean([o for _, o in v])),
         }
         for b, v in sorted(bins.items())
-        if len(v) >= 20
+        if len(v) >= min_n
     ]
-    return out
 
 
 # ---------------------------------------------------------------------------- scoring
