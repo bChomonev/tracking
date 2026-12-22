@@ -481,6 +481,36 @@ tbody tr:hover td, tbody tr:focus-within td { box-shadow: inset 0 0 0 100vmax co
   .stack { padding: 14px 14px 6px; }
 }
 @media (prefers-reduced-motion: no-preference) { .bar i { transition: width .4s ease-out; } }
+/* Ask the data (D-092) */
+.ask-open { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; font: 600 1rem/1 var(--body); padding: 14px 18px; border: 0; border-radius: 999px; background: var(--ink); color: var(--bg); cursor: pointer; box-shadow: 0 4px 16px rgb(0 0 0 / .25); }
+.ask-open:focus-visible, .ask button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.has-ask main { padding-bottom: 64px; }
+.ask { position: fixed; right: 16px; bottom: 16px; z-index: 21; width: min(480px, calc(100vw - 32px)); height: min(720px, calc(100dvh - 32px)); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 10px 40px rgb(0 0 0 / .28); overflow: hidden; }
+.ask header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+.ask header h2 { font-size: 1.35rem; margin-right: auto; }
+.ask header button { font: 600 .85rem/1 var(--body); padding: 9px 10px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
+.ask header button:hover { color: var(--ink); background: var(--track); }
+.ask-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+.ask-intro { margin: 0 0 12px; color: var(--muted); font-size: .92rem; }
+.ask-hints { display: grid; gap: 8px; justify-items: start; }
+.ask-hints button { text-align: left; font: 400 .95rem/1.35 var(--body); padding: 9px 12px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; }
+.ask-hints button:hover { border-color: var(--ink); }
+.ask-q { margin: 14px 0 10px auto; width: fit-content; max-width: 88%; padding: 9px 12px; border-radius: 8px; background: var(--track); overflow-wrap: anywhere; scroll-margin-top: 14px; }
+.ask-a { overflow-wrap: anywhere; }
+.ask-a p, .ask-a ul { margin: 0 0 8px; } .ask-a ul { padding-left: 1.2em; }
+.ask-status { color: var(--muted); font-size: .9rem; }
+.ask-a .ask-evh { margin: 12px 0 4px; font: 600 .85rem/1.3 var(--body); color: var(--muted); }
+.ask-ev { margin: 0 0 6px; }
+.ask-ev summary { cursor: pointer; padding: 6px 0; font-size: .9rem; }
+.ask-ev table { font-size: .84rem; } .ask-ev th, .ask-ev td { padding: 6px 8px; vertical-align: top; }
+.ask-ev th { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+.ask-ev td a { color: var(--ink); } .ask-ev tr.has-note td { border-bottom: 0; }
+.ask-note { position: sticky; left: 8px; width: min(420px, calc(100vw - 64px)); white-space: normal; line-height: 1.4; color: var(--muted); } .ask-note b { font-weight: 600; }
+.ask form { display: flex; align-items: end; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); }
+.ask textarea { flex: 1; min-width: 0; resize: none; field-sizing: content; min-height: 44px; max-height: 132px; padding: 10px 12px; font: 16px/1.4 var(--body); color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; }
+.ask textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.ask form button { height: 44px; min-width: 64px; font: 600 .95rem/1 var(--body); border: 0; border-radius: 6px; background: var(--ink); color: var(--bg); cursor: pointer; }
+@media (max-width: 640px) { .ask { inset: 0; width: auto; height: 100dvh; border: 0; border-radius: 0; } }
 </style>
 
 <main>
@@ -754,6 +784,18 @@ tbody tr:hover td, tbody tr:focus-within td { box-shadow: inset 0 0 0 100vmax co
   <footer class="notes" id="notes"></footer>
   </div>
 </main>
+
+<button type="button" class="ask-open" id="ask-open" hidden>Ask the data</button>
+<section class="ask" id="ask" role="dialog" aria-labelledby="ask-title" hidden>
+  <header><h2 id="ask-title">Ask the data</h2><button type="button" id="ask-clear">Start over</button><button type="button" id="ask-close">Close</button></header>
+  <div class="ask-scroll">
+    <p class="ask-intro">Ask about results, streaks, teams, players, the next round and our picks, in your own words. Claude searches this page's data, and what it found is listed under each answer. Questions count towards your own Claude usage.</p>
+    <div class="ask-hints" id="ask-hints"></div>
+    <div id="ask-log" aria-live="polite"></div>
+  </div>
+  <form id="ask-form"><textarea id="ask-input" rows="1" aria-label="Your question" placeholder="Your question"></textarea><button type="submit" id="ask-send">Ask</button></form>
+</section>
+
 
 <script type="application/json" id="profile-data">/*__PROFILE__*/null</script>
 <script type="application/json" id="analysis-data">/*__ANALYSIS__*/null</script>
@@ -1954,7 +1996,7 @@ ${detailOf(m)}      </details>`;
     const lgName = (k) => esc(K.leagues[k] || k);
     const hm = (x) => `#${x.league}/match/${x.id}`;
     const rec = (b, s, what) => `<small>${b && b.n ? `On ${b.n.toLocaleString()} past ${what} we said ${pc(b.said)} and it happened ${pc(b.happened)}.` : "No past record for this band."}${s && s.n ? ` This season: ${s.hit} of ${s.n}.` : " This season: none scored yet."}</small>`;
-    const fixCell = (x) => `<td class="l"><a href="${hm(x)}">${esc(short(x.home))} v ${esc(short(x.away))}</a><br><small>${lgName(x.league)} · ${esc(when(x.kickoff.replace(" ", "T"), true))}</small></td>`;
+    const fixCell = (x) => `<td class="l"><a href="${hm(x)}">${esc(short(x.home))} v ${esc(short(x.away))}</a><br><small>${lgName(x.league)} · ${esc(fxWhen(x.kickoff))}</small></td>`;
     // Favourite to win or draw, by tier
     const nPicks = K.double_chance.reduce((a, t) => a + t.picks.length, 0);
     $("pk-dc-sub").textContent = `${nPicks} of the round's matches have a favourite at 70% or more to win or draw (a 1X or X2 bet). Each tier shows how that kind of call has done.`;
@@ -1977,12 +2019,12 @@ ${detailOf(m)}      </details>`;
     // Shooters
     const S = K.shooters;
     $("pk-shooters-sub").textContent = `The starters likeliest to have two or more shots this round, from ${S.n_starters.toLocaleString()} expected starters across the leagues, "if he starts". The last column is how often players given that chance on past seasons actually did.`;
-    $("pk-shooters-table").innerHTML = S.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>2+ shots</th><th>Expected shots</th><th>Scores</th><th>Past record</th></tr></thead><tbody>` + S.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(when(x.kickoff.replace(" ", "T"), true))}</small></td><td class="cell">${pc(x.p_shot2)}</td><td class="cell">${x.exp_shots}</td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.band && x.band.n ? `${pc(x.band.happened)} <small>of ${x.band.n}</small>` : "—"}</td></tr>`).join("") + "</tbody>" : "";
+    $("pk-shooters-table").innerHTML = S.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>2+ shots</th><th>Expected shots</th><th>Scores</th><th>Past record</th></tr></thead><tbody>` + S.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(fxWhen(x.kickoff))}</small></td><td class="cell">${pc(x.p_shot2)}</td><td class="cell">${x.exp_shots}</td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.band && x.band.n ? `${pc(x.band.happened)} <small>of ${x.band.n}</small>` : "—"}</td></tr>`).join("") + "</tbody>" : "";
     // Scorers
     const SC = K.scorers;
     if (SC) {
       $("pk-scorers-sub").textContent = `The starters likeliest to score a goal that isn't a penalty, "if he starts". The last column is how often players given that chance on past matches scored.`;
-      $("pk-scorers-table").innerHTML = SC.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>Scores</th><th>Expected shots</th><th>Past record</th></tr></thead><tbody>` + SC.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(when(x.kickoff.replace(" ", "T"), true))}</small></td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.exp_shots}</td>${bandCell(x.band)}</tr>`).join("") + "</tbody>" : "";
+      $("pk-scorers-table").innerHTML = SC.top.length ? `<thead><tr><th class="l">Player</th><th class="l">Match</th><th>Scores</th><th>Expected shots</th><th>Past record</th></tr></thead><tbody>` + SC.top.map((x) => `<tr><td class="l"><b>${esc(x.name)}</b> <span class="pos">${esc(x.role || "")}</span><br><small>${esc(short(x.team || ""))}</small></td><td class="l"><a href="${hm(x)}">v ${esc(short(x.opponent))}</a><br><small>${lgName(x.league)} · ${esc(fxWhen(x.kickoff))}</small></td><td class="cell">${pc(x.p_goal)}</td><td class="cell">${x.exp_shots}</td>${bandCell(x.band)}</tr>`).join("") + "</tbody>" : "";
     }
     // Cards
     const C = K.cards;
@@ -2042,6 +2084,142 @@ ${detailOf(m)}      </details>`;
     el.classList.add("flash");
     setTimeout(() => el.classList.remove("flash"), 1600);
   });
+
+  // ===== Ask the data (D-092): a chat over the searches in web/ask.js =====
+  // Shown only where the viewer's Claude can answer; every search it runs is listed, with its
+  // rows, under the answer. Questions count towards the viewer's own Claude usage.
+  /*__ASK__*/
+  const startAsk = async () => {
+    if (typeof makeAsk === "undefined") return;
+    const sample = await window.claude?.use?.("sample");
+    if (!sample) return;
+    const limits = await sample.limits().catch(() => null);
+    if (!limits?.tools) return;
+    const ask = makeAsk(SITE), box = $("ask"), fab = $("ask-open"), log = $("ask-log"), input = $("ask-input"), send = $("ask-send"), hints = $("ask-hints");
+    const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+    const turns = []; // {q, a, searches}: the conversation, kept until the page is closed
+    let ctl = null;
+
+    const viewNow = () => {
+      const p = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+      if (p[0] === "picks") return "the Picks tab (the next round's surest calls, every league)";
+      if (p[0] === "predictions") return `the Predictions tab, ${LN}`;
+      if (p[0] === "how") return "the How we know tab (method and tests)";
+      if (!$("team-view").hidden && current) return `the page of ${current} (${LN})`;
+      if (!$("match-view").hidden) { const f = PRD?.next_round?.find((x) => String(x.id) === p[p.length - 1]); if (f) return `the match preview ${f.home} v ${f.away} (${LN})`; }
+      return `the ${LN} overview`;
+    };
+    const hintsNow = () => {
+      const p = location.hash.replace(/^#\/?/, "").split("/");
+      if (!$("team-view").hidden && current) return [`How have ${nick(current)} done in their last 5 away games?`, `What are ${nick(current)} best and worst at?`, `What should I know about ${nick(current)}'s next match?`];
+      if (p[0] === "picks") return ["Which teams play away next and lost their last three away games?", "Your surest picks, one from each league", "Which favourites at 85% or more have let us down?"];
+      return ["Which teams play away next and lost their last three away games?", "Who is on the longest unbeaten run?", "Which strikers are trending up?"];
+    };
+    const showHints = () => {
+      hints.replaceChildren(...(turns.length ? [] : hintsNow().map((h) => { const b = el("button", "", h); b.type = "button"; b.onclick = () => go(h); return b; })));
+    };
+    const open = () => { box.hidden = false; fab.hidden = true; showHints(); if (matchMedia("(hover: hover)").matches) input.focus(); };
+    const close = () => { box.hidden = true; fab.hidden = false; fab.focus(); };
+
+    // Claude's text: paragraphs, "- " lists and **bold**, built as nodes, never as markup.
+    const words = (text) => {
+      const out = document.createDocumentFragment();
+      const inline = (n, s) => { s.split(/\*\*(.+?)\*\*/g).forEach((x, i) => { if (x) n.append(i % 2 ? el("b", "", x) : x); }); return n; };
+      let ul = null;
+      for (const line of text.split("\n")) {
+        const li = line.match(/^\s*[-*•]\s+(.*)/);
+        if (li) { if (!ul) out.append((ul = el("ul"))); ul.append(inline(el("li"), li[1])); continue; }
+        ul = null;
+        if (line.trim()) out.append(inline(el("p"), line.replace(/^#+\s*/, "")));
+      }
+      return out;
+    };
+    const HEAD = { win_draw_loss_pct: "Win / draw / loss %", favourite_or_draw: "Win or draw %", win_or_draw_record: "Win-or-draw calls like this", xg: "xG", xg_against: "xG against", next: "Next match" };
+    const heading = (k) => HEAD[k] || k.replace("points_minus_deserved", "points above deserved").replace(/_p90/, " per 90").replace(/_pct\b/, " %").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+    // One search: what it was, how many fitted, and the rows Claude was given.
+    const evidence = (s, openIt) => {
+      const d = el("details", "ask-ev"); d.open = openIt;
+      d.append(el("summary", "", `${s.title}: ${s.total === 0 ? "none fit" : s.total > s.rows.length ? `${s.rows.length} of ${s.total}` : s.total}`));
+      if (!s.rows.length) return d;
+      const cols = [...new Set(s.rows.flatMap((x) => Object.keys(x)))].filter((k) => !k.startsWith("_") && s.rows.some((x) => x[k] != null && x[k] !== "" && typeof x[k] !== "object"));
+      const wrap = el("div", "table-wrap"), t = el("table"), hr = el("tr"), tb = el("tbody");
+      const texty = (k) => s.rows.some((x) => typeof x[k] === "string");
+      // Long text (the matches behind a run, a call's reasons) goes under its row, in view.
+      const long = cols.filter((k) => s.rows.some((x) => typeof x[k] === "string" && x[k].length > 40));
+      for (const k of long) cols.splice(cols.indexOf(k), 1);
+      for (const k of cols) hr.append(el("th", texty(k) ? "l" : "", heading(k)));
+      for (const x of s.rows) {
+        const tr = el("tr");
+        cols.forEach((k, i) => {
+          const v = x[k], td = el("td", texty(k) ? "l" : "cell");
+          if (i === 0 && x._href) { const a = el("a", "", v); a.href = x._href; td.append(a); } else td.textContent = v == null || typeof v === "object" ? "—" : String(v);
+          tr.append(td);
+        });
+        tb.append(tr);
+        const more = long.filter((k) => x[k]);
+        if (more.length) {
+          tr.className = "has-note";
+          const nt = el("tr"), td = el("td", "l"), box = el("div", "ask-note");
+          td.colSpan = cols.length;
+          for (const k of more) { const line = el("div"); line.append(el("b", "", `${heading(k)}: `), x[k]); box.append(line); }
+          td.append(box); nt.append(td); tb.append(nt);
+        }
+      }
+      const th = el("thead"); th.append(hr); t.append(th, tb); wrap.append(t); d.append(wrap);
+      return d;
+    };
+    const SORRY = {
+      not_granted: "Claude wasn't allowed on this page, so I can't answer. Reload the page to be asked again.", sampling_disabled: "Claude isn't available for this account.", session_expired: "Sign in to Claude again, then ask once more.",
+      refused: "Claude declined this question. Try asking it another way.", empty_completion: "No answer came back. Try a simpler question.", prompt_too_large: "That was too much data at once. Ask about fewer teams or matches.",
+    };
+    const go = async (q) => {
+      q = q.trim();
+      if (!q || ctl) return;
+      input.value = ""; hints.replaceChildren();
+      const me = el("div", "ask-q", q), ans = el("div", "ask-a"), text = el("div", "ask-text"), status = el("p", "ask-status", "Thinking…"), ev = el("div");
+      ans.append(text, status, ev); log.append(me, ans); me.scrollIntoView({ block: "start" });
+      const mine = new AbortController(), searches = [];
+      ctl = mine; send.textContent = "Stop"; send.setAttribute("aria-label", "Stop answering");
+      // Claude remembers nothing between questions: send the last few, with the searches behind them.
+      const past = turns.slice(-6).flatMap((t) => [{ role: "user", content: t.q }, { role: "assistant", content: t.a }]);
+      const before = turns.length ? turns[turns.length - 1].searches.map((s) => `${s.name}(${JSON.stringify(s.input)})`).join("; ") : "";
+      const msgs = [{ role: "user", content: ask.instructions(viewNow()) }, ...past, { role: "user", content: (before ? `[Searches behind your last answer, to adjust if this follows on from it: ${before}]\n` : "") + q }];
+      let failed = "";
+      let said = "";
+      try {
+        const res = await sample(msgs, {
+          signal: mine.signal, cache: false, modelTier: "default",
+          tools: ask.tools((s) => { searches.push(s); status.textContent = `Looking at: ${s.title.toLowerCase()}…`; }),
+          onText: ({ text: t }) => { text.replaceChildren(words(t)); },
+        });
+        said = res.text;
+        if (res.truncated) failed = "The answer was cut short. Ask for less at a time.";
+      } catch (e) {
+        said = e.code === "refused" ? "" : e.text || "";
+        failed = e.code === "cancelled" ? "Stopped." : e.code === "rate_limited" ? (e.reason === "usage_limit" ? "You've reached your Claude usage limit. Try again later." : "Too many questions at once. Wait a moment and ask again.") : SORRY[e.code] || "Something went wrong on the way. Ask again.";
+      }
+      text.replaceChildren(words(said));
+      status.textContent = failed; status.hidden = !failed;
+      if (searches.length) {
+        ev.append(el("p", "ask-evh", "What this rests on"));
+        searches.forEach((s, i) => ev.append(evidence(s, i === searches.length - 1 && s.rows.length <= 6)));
+      }
+      if (said) turns.push({ q, a: said, searches });
+      ctl = null; send.textContent = "Ask"; send.removeAttribute("aria-label");
+    };
+    fab.onclick = open;
+    $("ask-close").onclick = close;
+    $("ask-clear").onclick = () => { ctl?.abort(); turns.length = 0; log.replaceChildren(); showHints(); };
+    $("ask-form").onsubmit = (e) => { e.preventDefault(); if (ctl) ctl.abort(); else go(input.value); };
+    input.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!ctl) go(input.value); } };
+    box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    // On a phone the panel covers the page: following a link shows the page.
+    log.addEventListener("click", (e) => { if (e.target.closest("a") && matchMedia("(max-width: 640px)").matches) close(); });
+    addEventListener("hashchange", () => { if (!box.hidden) showHints(); });
+    fab.hidden = false;
+    document.body.classList.add("has-ask");
+  };
+  startAsk();
 
 })();
 </script>

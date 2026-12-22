@@ -118,6 +118,7 @@ Scheduled site update. Republish the already-built page and do nothing else.
 2. Read the live artifact {url} (Artifact action read) so you are building on its latest
    version. The new file fully replaces it: the page is regenerated from data each time.
 3. Publish: Artifact action publish, file_path {page}, url {url}, label "{label}".
+   Do not pass `capabilities`: leaving it out keeps the page's chat working.
 Do not edit any file, do not run the pipeline, do not commit. If publishing fails, say why
 in one line."""
 

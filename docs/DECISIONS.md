@@ -8,6 +8,32 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-092 — Ask the data: a chat on the page, over fixed searches · 2026-12-22 · accepted
+The user wanted to ask the page things it has no view for ("teams with an away game next that
+lost their last three away"). An "Ask the data" button opens a chat on every tab. Claude reads
+the question, picks from seven searches (`web/ask.js`: teams over their matches, single matches,
+the next round, team metrics, players, past predictions, the Picks lists) and fills in the
+filters; **our code finds and counts on the data already in the page, and Claude only words the
+result**, the D-014 split. The rows of every search are listed under the answer.
+
+- **Claude, not DiscreteStack** (user's call). A published artifact can't call an outside
+  service, and a key can't sit in the page. The artifact's `sample` capability asks Claude on
+  the *viewer's* account: whoever asks pays with their own usage and is asked to allow it once.
+  Default tier. Where Claude isn't available the button doesn't appear.
+- **Scope**: this season, league matches by default, Champions League for our own clubs, and
+  only each league's next round has chances. Anything else (odds, transfers, earlier seasons)
+  is answered with "not on this page". No calling a pick good value (D-073).
+- **Checked** on 20 questions with a Sonnet agent holding only the chat's instructions and
+  searches, against counts made separately in Python from the match files. It chose suitable
+  searches throughout and declined the ones the data can't answer. One real fault: chances were
+  filtered after rounding, so "90% or more" gave 45 calls where Picks has 42; filters now use
+  the exact chance. Also added points minus deserved points, and records that name their call.
+- `build_site` puts `web/ask.js` into the page; `web/ask.test.js` tests it (`node --test`, also
+  run by pytest where Node is installed). The capability is stored with the artifact, so the
+  scheduled publish must leave `capabilities` out, never pass an empty one.
+- **Fixed on the way**: Picks showed kickoffs in UTC; it now uses the reader's time like the
+  other tabs.
+
 ## D-091 — The site's data is embedded compressed (gzip + base64) and unpacked in the browser · 2026-12-21 · accepted
 After Arsenal 3-2 United the built page was 17.0 MB, past the 16 MiB artifact limit, so the
 update's publish failed. Almost all of it is per-team match data (52 metrics × every match ×

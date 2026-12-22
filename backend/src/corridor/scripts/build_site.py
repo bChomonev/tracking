@@ -22,6 +22,7 @@ from corridor.picks import GOAL_LOG_KEYS
 
 PAGE_LIMIT = 16 * 1024 * 1024  # artifact content cap
 TEMPLATE = Path(__file__).resolve().parents[4] / "web" / "united.html"
+ASK = TEMPLATE.with_name("ask.js")  # the page chat's searches (D-092)
 
 
 def add_next_cup(leagues: dict, season: int, now: str) -> None:
@@ -103,6 +104,7 @@ def main() -> None:
         TEMPLATE.read_text()
         .replace("/*__PROFILE__*/null", embed(site))
         .replace("/*__ANALYSIS__*/null", embed(analysis))
+        .replace("/*__ASK__*/", ASK.read_text())
     )
     (out / "index.html").write_text(html)
     print(f"wrote {out / 'index.html'} ({len(html) // 1024} KB; leagues: {', '.join(leagues)})")
