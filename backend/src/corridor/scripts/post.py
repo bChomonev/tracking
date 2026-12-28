@@ -35,6 +35,7 @@ TIMEOUT_S = 170  # the LLM gateway cuts requests at 180 s
 # The limit covers the model's reasoning as well as its answer. The plan reads the whole
 # fact sheet, and at 8000 it was cut off twice in a row on a 51 KB sheet (D-089).
 PLAN_TOKENS = 16000
+DRAFT_TOKENS = 16000  # 5000 cut off the Forest draft twice, even at low effort (D-093)
 
 PLAN = """\
 You plan a post-match column. Read the HOUSE STYLE and the FACT SHEET (JSON, your only \
@@ -361,7 +362,7 @@ def write(facts: dict, team: str) -> tuple[dict, dict, dict]:
     )
     # 2. Draft: plan + style only (small and fast).
     user = style + "\n\nPLAN:\n" + json.dumps(plan, ensure_ascii=False)
-    post = _checked(client, model, DRAFT, user, facts, "low", "draft", meta, 5000)
+    post = _checked(client, model, DRAFT, user, facts, "low", "draft", meta, DRAFT_TOKENS)
     # 3. Critic: claims the data doesn't support become review notes for the editor.
     body = {k: post[k] for k in ("title", "subtitle", "sections")}
     meta["calls"] += 1

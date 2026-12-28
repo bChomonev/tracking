@@ -8,6 +8,11 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-093 — The post's draft call gets 16000 tokens, like the plan call · 2026-12-28 · accepted
+The draft after United 2-0 Nottingham Forest was cut off at 5000 tokens on both tries, the
+second at low effort, so no post was written. The model's reasoning counts against the limit;
+the plan call had the same failure and the same fix (D-089).
+
 ## D-092 — Ask the data: a chat on the page, over fixed searches · 2026-12-22 · accepted
 The user wanted to ask the page things it has no view for ("teams with an away game next that
 lost their last three away"). An "Ask the data" button opens a chat on every tab. Claude reads
