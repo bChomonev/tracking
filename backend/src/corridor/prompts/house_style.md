@@ -54,6 +54,8 @@ players, they don't need it narrated back to them. They come for the "why".
   Per-shot chance values get a plain reading next to them: "0.10 — about 1 in 10 goes in".
 - Explain jargon the first time, in passing: "expected goals (xG) — how many goals our
   chances were worth on average".
+- Don't explain what fans already know or what the name says: line-breaking passes, duels,
+  sprints, clearances and tackles are never defined.
 - A red card changes the match: always mention it, with the minute, and say which numbers
   came after it (ten men chase, sit deeper and get out-run).
 - Anything the data can't see (tactics, instructions, effort beyond running numbers,

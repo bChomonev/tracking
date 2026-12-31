@@ -8,6 +8,14 @@ Format: **D-NNN — Title** · date · status (`accepted` / `revisit` / `superse
 
 ---
 
+## D-094 — Columns don't define terms fans already know · 2026-12-31 · accepted
+The Sunderland draft wrote "line-breaking passes per 90 — passes that break a line of
+opponents". The user: it is obvious, don't translate it. The house style now says which terms
+are never defined; xG and the lines still are. The user also wants more numbers per player
+than the three or four in `job_for_his_position`; the column written by hand that day has nine
+(defensive actions, balls won back, duels, dribbled past, line-breaking passes, passes into the
+final third, chances created, sprints, km). Not yet in the pipeline.
+
 ## D-093 — The post's draft call gets 16000 tokens, like the plan call · 2026-12-28 · accepted
 The draft after United 2-0 Nottingham Forest was cut off at 5000 tokens on both tries, the
 second at low effort, so no post was written. The model's reasoning counts against the limit;
